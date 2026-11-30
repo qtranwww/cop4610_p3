@@ -1,10 +1,14 @@
 #include "fat32.h"
 #include <stdio.h>
+#include <stdlib.h>
 
 #define FAT32_BPB_SIZE 90
 #define FAT32_ENTRY_SIZE 4
 #define FAT32_CLUSTER_MASK 0x0FFFFFFF
 #define FAT32_END_OF_CHAIN 0x0FFFFFF8
+#define FAT32_END_MARKER 0x0FFFFFFF
+#define FSINFO_FREE_COUNT_OFFSET 488
+#define FSINFO_UNKNOWN_COUNT 0xFFFFFFFF
 
 static bool is_valid_fat32_bpb(const Fat32BootSector *boot_sector)
 {
@@ -116,6 +120,98 @@ bool get_next_cluster(FILE *image, const Fat32BootSector *boot_sector,
 bool is_end_of_cluster_chain(uint32_t cluster)
 {
     return cluster >= FAT32_END_OF_CHAIN;
+}
+
+bool is_valid_cluster(const Fat32BootSector *boot_sector, uint32_t cluster)
+{
+    return cluster >= 2 && cluster <= get_cluster_count(boot_sector) + 1;
+}
+
+/* Keeps the free cluster count in the FSInfo sector up to date. */
+static void update_free_count(FILE *image, const Fat32BootSector *boot_sector, int change)
+{
+    long offset = (long)boot_sector->BPB_FSInfo * boot_sector->BPB_BytsPerSec +
+                  FSINFO_FREE_COUNT_OFFSET;
+    uint32_t free_count;
+
+    if (boot_sector->BPB_FSInfo == 0 || boot_sector->BPB_FSInfo == 0xFFFF)
+        return;
+    if (fseek(image, offset, SEEK_SET) != 0 ||
+        fread(&free_count, sizeof(free_count), 1, image) != 1 ||
+        free_count == FSINFO_UNKNOWN_COUNT) {
+        return;
+    }
+
+    free_count += change;
+    if (fseek(image, offset, SEEK_SET) == 0)
+        fwrite(&free_count, sizeof(free_count), 1, image);
+}
+
+/* Writes the entry to every copy of the FAT, keeping the reserved top 4 bits. */
+bool set_fat_entry(FILE *image, const Fat32BootSector *boot_sector,
+                   uint32_t cluster, uint32_t value)
+{
+    uint32_t old_value = 0;
+
+    for (int fat = 0; fat < boot_sector->BPB_NumFATs; fat++) {
+        long fat_sector = boot_sector->BPB_RsvdSecCnt +
+                          (long)fat * get_fat_size(boot_sector);
+        long offset = fat_sector * boot_sector->BPB_BytsPerSec +
+                      (long)cluster * FAT32_ENTRY_SIZE;
+        uint32_t entry;
+
+        if (fseek(image, offset, SEEK_SET) != 0 ||
+            fread(&entry, sizeof(entry), 1, image) != 1) {
+            return false;
+        }
+        if (fat == 0)
+            old_value = entry & FAT32_CLUSTER_MASK;
+
+        entry = (entry & ~FAT32_CLUSTER_MASK) | (value & FAT32_CLUSTER_MASK);
+        if (fseek(image, offset, SEEK_SET) != 0 ||
+            fwrite(&entry, sizeof(entry), 1, image) != 1) {
+            return false;
+        }
+    }
+
+    if (old_value == 0 && value != 0)
+        update_free_count(image, boot_sector, -1);
+    else if (old_value != 0 && value == 0)
+        update_free_count(image, boot_sector, 1);
+    return true;
+}
+
+/* Finds a free cluster, fills it with zeros, and marks it as the end of a chain. */
+bool allocate_cluster(FILE *image, const Fat32BootSector *boot_sector,
+                      uint32_t *new_cluster)
+{
+    size_t cluster_size = boot_sector->BPB_BytsPerSec * boot_sector->BPB_SecPerClus;
+    uint32_t cluster = 2;
+    uint32_t value;
+    char *zeros;
+    bool succeeded;
+
+    while (true) {
+        if (!is_valid_cluster(boot_sector, cluster) ||
+            !get_next_cluster(image, boot_sector, cluster, &value)) {
+            return false;
+        }
+        if (value == 0)
+            break;
+        cluster++;
+    }
+
+    zeros = calloc(cluster_size, 1);
+    if (zeros == NULL)
+        return false;
+    succeeded =
+        fseek(image, get_cluster_byte_offset(boot_sector, cluster), SEEK_SET) == 0 &&
+        fwrite(zeros, cluster_size, 1, image) == 1 &&
+        set_fat_entry(image, boot_sector, cluster, FAT32_END_MARKER);
+    free(zeros);
+
+    *new_cluster = cluster;
+    return succeeded;
 }
 
 bool print_file_system_info(FILE *image, const Fat32BootSector *boot_sector)

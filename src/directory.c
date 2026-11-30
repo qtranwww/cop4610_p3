@@ -2,6 +2,7 @@
 #include <ctype.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 uint32_t get_directory_entry_cluster(const Fat32DirectoryEntry *entry)
 {
@@ -208,4 +209,74 @@ restore_position:
     if (fseek(image, initial_position, SEEK_SET) != 0)
         return DIRECTORY_SEARCH_ERROR;
     return search_result;
+}
+
+/* Stores name as an uppercase, space-padded short name. Returns false if it is invalid. */
+bool set_short_name(Fat32DirectoryEntry *entry, const char *name)
+{
+    size_t length = strlen(name);
+
+    if (length == 0 || length > 8)
+        return false;
+
+    memset(entry->DIR_Name, ' ', sizeof(entry->DIR_Name));
+    for (size_t index = 0; index < length; index++) {
+        unsigned char character = (unsigned char)name[index];
+
+        if (!isalnum(character) && strchr("$%'-_@~`!(){}^#&", character) == NULL)
+            return false;
+        entry->DIR_Name[index] = (uint8_t)toupper(character);
+    }
+    return true;
+}
+
+void set_directory_entry_cluster(Fat32DirectoryEntry *entry, uint32_t cluster)
+{
+    entry->DIR_FstClusHI = (uint16_t)(cluster >> 16);
+    entry->DIR_FstClusLO = (uint16_t)(cluster & 0xFFFF);
+}
+
+/* Writes new_entry into the first free slot, growing the directory if it is full. */
+bool add_directory_entry(FILE *image, const Fat32BootSector *boot_sector,
+                         uint32_t starting_cluster, const Fat32DirectoryEntry *new_entry)
+{
+    uint32_t current_cluster = starting_cluster;
+    uint32_t cluster_count = get_cluster_count(boot_sector);
+    uint32_t entries_per_cluster =
+        (boot_sector->BPB_BytsPerSec * boot_sector->BPB_SecPerClus) /
+        FAT32_DIRECTORY_ENTRY_SIZE;
+
+    for (uint32_t visited = 0; visited < cluster_count; visited++) {
+        long offset = get_cluster_byte_offset(boot_sector, current_cluster);
+        uint32_t next_cluster;
+
+        if (!is_valid_cluster(boot_sector, current_cluster))
+            return false;
+
+        for (uint32_t index = 0; index < entries_per_cluster; index++) {
+            Fat32DirectoryEntry entry;
+
+            if (fseek(image, offset, SEEK_SET) != 0 ||
+                fread(&entry, sizeof(entry), 1, image) != 1) {
+                return false;
+            }
+            if (is_end_of_directory(&entry) || is_deleted_entry(&entry)) {
+                return fseek(image, offset, SEEK_SET) == 0 &&
+                       fwrite(new_entry, sizeof(*new_entry), 1, image) == 1;
+            }
+            offset += FAT32_DIRECTORY_ENTRY_SIZE;
+        }
+
+        if (!get_next_cluster(image, boot_sector, current_cluster, &next_cluster))
+            return false;
+        if (is_end_of_cluster_chain(next_cluster)) {
+            if (!allocate_cluster(image, boot_sector, &next_cluster) ||
+                !set_fat_entry(image, boot_sector, current_cluster, next_cluster)) {
+                return false;
+            }
+        }
+        current_cluster = next_cluster;
+    }
+
+    return false;
 }

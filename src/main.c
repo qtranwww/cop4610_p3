@@ -1,6 +1,8 @@
+#include "create.h"
 #include "directory.h"
 #include "fat32.h"
 #include "lexer.h"
+#include "open_file.h"
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -162,6 +164,56 @@ int main(int argc, char *argv[])
                         }
                     }
                 }
+            }
+        } else if (strcmp(tokens->items[0], "mkdir") == 0) {
+            if (tokens->size != 2) {
+                fprintf(stderr, "Error: mkdir requires one directory name.\n");
+            } else {
+                make_directory(image_file, &boot_sector, current_directory_cluster,
+                               tokens->items[1]);
+            }
+        } else if (strcmp(tokens->items[0], "creat") == 0) {
+            if (tokens->size != 2) {
+                fprintf(stderr, "Error: creat requires one file name.\n");
+            } else {
+                create_file(image_file, &boot_sector, current_directory_cluster,
+                            tokens->items[1]);
+            }
+        } else if (strcmp(tokens->items[0], "open") == 0) {
+            if (tokens->size != 3) {
+                fprintf(stderr, "Error: open requires a file name and flags.\n");
+            } else {
+                char path[OPEN_FILE_PATH_LENGTH];
+
+                snprintf(path, sizeof(path), "%s/%s", image_name, current_path);
+                open_file(image_file, &boot_sector, current_directory_cluster,
+                          tokens->items[1], tokens->items[2], path);
+            }
+        } else if (strcmp(tokens->items[0], "close") == 0) {
+            if (tokens->size != 2) {
+                fprintf(stderr, "Error: close requires one file name.\n");
+            } else {
+                close_file(image_file, &boot_sector, current_directory_cluster,
+                           tokens->items[1]);
+            }
+        } else if (strcmp(tokens->items[0], "lsof") == 0) {
+            if (tokens->size != 1)
+                fprintf(stderr, "Error: lsof does not accept arguments.\n");
+            else
+                list_open_files();
+        } else if (strcmp(tokens->items[0], "lseek") == 0) {
+            if (tokens->size != 3) {
+                fprintf(stderr, "Error: lseek requires a file name and an offset.\n");
+            } else {
+                seek_file(image_file, &boot_sector, current_directory_cluster,
+                          tokens->items[1], tokens->items[2]);
+            }
+        } else if (strcmp(tokens->items[0], "read") == 0) {
+            if (tokens->size != 3) {
+                fprintf(stderr, "Error: read requires a file name and a size.\n");
+            } else {
+                read_file(image_file, &boot_sector, current_directory_cluster,
+                          tokens->items[1], tokens->items[2]);
             }
         } else if (strcmp(tokens->items[0], "exit") == 0) {
             if (tokens->size != 1)
