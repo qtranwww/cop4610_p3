@@ -31,13 +31,21 @@
 filesys/
 │
 ├── src/
+│ ├── create.c
+│ ├── directory.c
+│ ├── fat32.c
 │ ├── lexer.c
-│ └── ...
+│ ├── main.c
+│ └── open_file.c
 │
 ├── include/
-│ └── lexer.h
-│ └── ...
+│ ├── create.h
+│ ├── directory.h
+│ ├── fat32.h
+│ ├── lexer.h
+│ └── open_file.h
 │
+├── .gitignore
 ├── README.md
 └── Makefile
 ```
