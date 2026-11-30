@@ -53,3 +53,7 @@ DirectorySearchResult find_directory_entry(FILE *image,
                                            uint32_t starting_cluster,
                                            const char *name,
                                            Fat32DirectoryEntry *result);
+bool set_short_name(Fat32DirectoryEntry *entry, const char *name);
+void set_directory_entry_cluster(Fat32DirectoryEntry *entry, uint32_t cluster);
+bool add_directory_entry(FILE *image, const Fat32BootSector *boot_sector,
+                         uint32_t starting_cluster, const Fat32DirectoryEntry *new_entry);

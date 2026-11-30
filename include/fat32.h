@@ -46,4 +46,9 @@ long get_cluster_byte_offset(const Fat32BootSector *boot_sector, uint32_t cluste
 bool get_next_cluster(FILE *image, const Fat32BootSector *boot_sector,
                       uint32_t cluster, uint32_t *next_cluster);
 bool is_end_of_cluster_chain(uint32_t cluster);
+bool is_valid_cluster(const Fat32BootSector *boot_sector, uint32_t cluster);
+bool set_fat_entry(FILE *image, const Fat32BootSector *boot_sector,
+                   uint32_t cluster, uint32_t value);
+bool allocate_cluster(FILE *image, const Fat32BootSector *boot_sector,
+                      uint32_t *new_cluster);
 bool print_file_system_info(FILE *image, const Fat32BootSector *boot_sector);
