@@ -74,7 +74,8 @@ void make_directory(FILE *image, const Fat32BootSector *boot_sector,
         set_fat_entry(image, boot_sector, cluster, 0);
         fprintf(stderr, "Error: could not create directory '%s'.\n", name);
     }
-    fflush(image);
+    if (fflush(image) != 0)
+        fprintf(stderr, "Error: could not write to the image.\n");
 }
 
 void create_file(FILE *image, const Fat32BootSector *boot_sector,
@@ -88,5 +89,6 @@ void create_file(FILE *image, const Fat32BootSector *boot_sector,
     entry.DIR_Attr = ATTR_ARCHIVE;
     if (!add_directory_entry(image, boot_sector, parent_cluster, &entry))
         fprintf(stderr, "Error: could not create file '%s'.\n", name);
-    fflush(image);
+    if (fflush(image) != 0)
+        fprintf(stderr, "Error: could not write to the image.\n");
 }

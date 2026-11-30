@@ -124,7 +124,8 @@ bool is_end_of_cluster_chain(uint32_t cluster)
 
 bool is_valid_cluster(const Fat32BootSector *boot_sector, uint32_t cluster)
 {
-    return cluster >= 2 && cluster <= get_cluster_count(boot_sector) + 1;
+    return cluster >= 2 && cluster <= get_cluster_count(boot_sector) + 1 &&
+           cluster < get_fat_entry_count(boot_sector);
 }
 
 /* Keeps the free cluster count in the FSInfo sector up to date. */
