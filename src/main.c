@@ -7,6 +7,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "mv.h"
+#include "rm.h"
+#include "rmdir.h"
+#include "write.h"
 
 #define CURRENT_PATH_LENGTH 4096
 
@@ -220,6 +224,34 @@ int main(int argc, char *argv[])
                 fprintf(stderr, "Error: exit does not accept arguments.\n");
             else
                 running = false;
+        } else if (strcmp(tokens->items[0], "write") == 0) {
+            if (tokens->size != 3) {
+                fprintf(stderr, "Error: write requires a file name and a string.\n");
+            } else {
+                write_file(image_file, &boot_sector, current_directory_cluster,
+                        tokens->items[1], tokens->items[2]);
+            }
+        } else if (strcmp(tokens->items[0], "mv") == 0) {
+            if (tokens->size != 3) {
+                fprintf(stderr, "Error: mv requires a source and destination.\n");
+            } else {
+                move_file_or_directory(image_file, &boot_sector, current_directory_cluster,
+                                    tokens->items[1], tokens->items[2]);
+            }
+        } else if (strcmp(tokens->items[0], "rm") == 0) {
+            if (tokens->size != 2) {
+                fprintf(stderr, "Error: rm requires a file name.\n");
+            } else {
+                remove_file(image_file, &boot_sector, current_directory_cluster,
+                            tokens->items[1]);
+            }
+        } else if (strcmp(tokens->items[0], "rmdir") == 0) {
+            if (tokens->size != 2) {
+                fprintf(stderr, "Error: rmdir requires a directory name.\n");
+            } else {
+                remove_directory(image_file, &boot_sector, current_directory_cluster,
+                                tokens->items[1]);
+            }
         } else {
             fprintf(stderr, "Error: unknown command '%s'.\n", tokens->items[0]);
         }
