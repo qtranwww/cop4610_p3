@@ -51,15 +51,14 @@ void remove_directory(FILE *image, const Fat32BootSector *boot_sector,
         return;
     }
 
-    if (!mark_directory_entry_deleted(image, entry_offset)) {
-        fprintf(stderr, "Error: could not remove directory entry for '%s'.\n",
-                dirname);
+    if (!free_cluster_chain(image, boot_sector, directory_cluster)) {
+        fprintf(stderr, "Error: could not free clusters for '%s'.\n", dirname);
         return;
     }
 
-    if (!free_cluster_chain(image, boot_sector, directory_cluster)) {
-        fprintf(stderr, "Error: directory '%s' was unlinked, but its clusters "
-                        "could not all be freed.\n", dirname);
+    if (!mark_directory_entry_deleted(image, entry_offset)) {
+        fprintf(stderr, "Error: could not remove directory entry for '%s'.\n",
+                dirname);
         return;
     }
 

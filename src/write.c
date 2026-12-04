@@ -55,10 +55,8 @@ void write_file(FILE *image, const Fat32BootSector *boot_sector,
 
     open_entry = get_open_file(image, boot_sector, directory_cluster,
                                filename, &entry);
-    if (open_entry == NULL) {
-        fprintf(stderr, "Error: '%s' is not open.\n", filename);
+    if (open_entry == NULL)
         return;
-    }
 
     if (strchr(open_entry->mode, 'w') == NULL) {
         fprintf(stderr, "Error: '%s' was not opened for writing.\n", filename);

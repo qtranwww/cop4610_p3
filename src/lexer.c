@@ -1,4 +1,5 @@
 #include "lexer.h"
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -53,11 +54,29 @@ tokenlist *get_tokens(char *input) {
 	char *buf = (char *)malloc(strlen(input) + 1);
 	strcpy(buf, input);
 	tokenlist *tokens = new_tokenlist();
-	char *tok = strtok(buf, " ");
-	while (tok != NULL)
-	{
-		add_token(tokens, tok);
-		tok = strtok(NULL, " ");
+	char *cursor = buf;
+
+	while (*cursor != '\0') {
+		char *start;
+
+		while (isspace((unsigned char)*cursor))
+			cursor++;
+		if (*cursor == '\0')
+			break;
+
+		if (*cursor == '"') {
+			start = ++cursor;
+			while (*cursor != '\0' && *cursor != '"')
+				cursor++;
+		} else {
+			start = cursor;
+			while (*cursor != '\0' && !isspace((unsigned char)*cursor))
+				cursor++;
+		}
+
+		if (*cursor != '\0')
+			*cursor++ = '\0';
+		add_token(tokens, start);
 	}
 	free(buf);
 	return tokens;
