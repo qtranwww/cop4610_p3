@@ -1,6 +1,6 @@
-# FAT32 File System Utility
+# COP4610_Project3: FAT32 File System Utility
 
-[Description]
+Group 34
 
 ## Group Members
 - **Quan Tran**: qt24b@fsu.edu
@@ -29,31 +29,39 @@
 ## File Listing
 ```
 filesys/
-│
+|
 ├── src/
-│ ├── create.c
-│ ├── directory.c
-│ ├── fat32.c
-│ ├── lexer.c
-│ ├── main.c
-│ └── open_file.c
-│
+│   ├── create.c
+│   ├── directory.c
+│   ├── fat32.c
+│   ├── fs_helpers.c
+│   ├── lexer.c
+│   ├── main.c
+│   ├── mv.c
+│   ├── open_file.c
+│   ├── rm.c
+│   ├── rmdir.c
+│   └── write.c
+|
 ├── include/
-│ ├── create.h
-│ ├── directory.h
-│ ├── fat32.h
-│ ├── lexer.h
-│ └── open_file.h
-│
-├── .gitignore
+│   ├── create.h
+│   ├── directory.h
+│   ├── fat32.h
+│   ├── fs_helpers.h
+│   ├── lexer.h
+│   ├── mv.h
+│   ├── open_file.h
+│   ├── rm.h
+│   ├── rmdir.h
+│   └── write.h
+|
 ├── README.md
 └── Makefile
 ```
 ## How to Compile & Execute
 
 ### Requirements
-- **Compiler**: e.g., `gcc` for C/C++, `rustc` for Rust.
-- **Dependencies**: List any libraries or frameworks necessary (rust only).
+- **Compiler**: `gcc`
 
 ### Compilation
 ```bash
@@ -71,15 +79,20 @@ make
 ./bin/filesys ~/COP4610/Project3/FAT32_file_system_image/fat32.img
 ```
 
-## Bugs
-- **Bug 1**: This is bug 1.
-- **Bug 2**: This is bug 2.
-- **Bug 3**: This is bug 3.
+## Use of AI
 
-## Extra Credit
-- **Extra Credit 1**: [Extra Credit Option]
-- **Extra Credit 2**: [Extra Credit Option]
-- **Extra Credit 3**: [Extra Credit Option]
+AI was used to create a test for writing data across multiple FAT32 clusters.
+The Python command generates a string of 600 `A` characters and sends commands
+to the program automatically:
 
-## Considerations
-[Description]
+```bash
+python3 -c 'print("creat LARGE\nopen LARGE -rw\nwrite LARGE \"" + "A"*600 + "\"\nlseek LARGE 0\nread LARGE 600\nexit")' | ./bin/filesys large.img
+```
+
+The 600-byte string was chosen to cross a cluster boundary in the test image.
+This verifies that `write` can increase the file size, allocate and link another
+cluster in the FAT, and continue writing without losing data. The following
+`read` also verifies that data can be read correctly across the cluster chain.
+
+The expected result is exactly 600 `A` characters with no error. `large.img` is
+only a test copy of the FAT32 image, while `LARGE` is the file created inside it.
