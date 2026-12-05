@@ -228,8 +228,18 @@ int main(int argc, char *argv[])
             if (tokens->size != 3) {
                 fprintf(stderr, "Error: write requires a file name and a string.\n");
             } else {
-                write_file(image_file, &boot_sector, current_directory_cluster,
-                        tokens->items[1], tokens->items[2]);
+                char *text = tokens->items[2];
+                size_t text_length = strlen(text);
+
+                if (text_length < 2 || text[0] != '"' ||
+                    text[text_length - 1] != '"') {
+                    fprintf(stderr, "Error: write string must be in quotes.\n");
+                } else {
+                    text[text_length - 1] = '\0';
+                    write_file(image_file, &boot_sector,
+                               current_directory_cluster,
+                               tokens->items[1], text + 1);
+                }
             }
         } else if (strcmp(tokens->items[0], "mv") == 0) {
             if (tokens->size != 3) {

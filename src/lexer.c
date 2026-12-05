@@ -65,8 +65,10 @@ tokenlist *get_tokens(char *input) {
 			break;
 
 		if (*cursor == '"') {
-			start = ++cursor;
+			start = cursor++;
 			while (*cursor != '\0' && *cursor != '"')
+				cursor++;
+			if (*cursor == '"')
 				cursor++;
 		} else {
 			start = cursor;
